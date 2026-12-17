@@ -537,6 +537,24 @@
       container.innerHTML = "";
 
       stores.forEach((s) => {
+        const photos = Array.isArray(s.photos) ? s.photos : [];
+        const photosHtml = photos.length
+          ? `<div class="space-y-1.5 pt-1">
+              <div class="text-[10px] font-bold text-stone-500">投稿済みの写真（${photos.length}枚）</div>
+              <div class="grid grid-cols-3 gap-2">
+                ${photos
+                  .map(
+                    (p) => `
+                  <div class="relative rounded-xl overflow-hidden border border-stone-200 bg-stone-100">
+                    <img src="${escapeHtml(p.src)}" alt="${escapeHtml(s.name)}" class="w-full h-16 object-cover" />
+                    <button type="button" data-del-photo="${escapeHtml(p.id)}" aria-label="写真を削除" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-stone-900/80 hover:bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer">✕</button>
+                  </div>`
+                  )
+                  .join("")}
+              </div>
+            </div>`
+          : "";
+
         const box = document.createElement("div");
         box.className = "bg-white rounded-2xl border border-stone-200 p-4 shadow-xs space-y-2.5";
         box.innerHTML = `
@@ -551,11 +569,21 @@
             <input data-e-access type="text" value="${escapeHtml(s.access)}" placeholder="アクセス" class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs" />
           </div>
           <textarea data-e-voice rows="2" class="w-full px-3 py-1.5 rounded-xl border border-stone-200 text-xs">${escapeHtml(s.realVoice)}</textarea>
+          ${photosHtml}
           <div class="flex items-center gap-2">
             <button type="button" data-e-ai class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer">AI整形</button>
             <button type="button" data-save class="flex-1 py-2 rounded-xl bg-stone-900 hover:bg-orange-600 text-white text-xs font-black cursor-pointer">変更を保存</button>
           </div>
         `;
+        box.querySelectorAll("[data-del-photo]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const pid = btn.getAttribute("data-del-photo");
+            s.photos = (s.photos || []).filter((p) => String(p.id) !== String(pid));
+            await saveStoreCloud(s);
+            renderManageList();
+            showToast("写真を削除しました");
+          });
+        });
         box.querySelector("[data-e-ai]").addEventListener("click", () => runAiPolish(box, "e"));
         box.querySelector("[data-save]").addEventListener("click", async () => {
           s.name = box.querySelector("[data-e-name]").value.trim() || s.name;
