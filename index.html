@@ -604,9 +604,18 @@
 
       const photosHtml = photos.length
         ? `<div class="grid grid-cols-3 gap-2">${photos
-            .map(
-              (p) => `<img src="${escapeHtml(p.src)}" alt="${escapeHtml(store.name)}" data-zoom-src="${escapeHtml(p.src)}" class="w-full h-20 object-cover rounded-xl border border-orange-200 cursor-pointer" />`
-            )
+            .map((p) => {
+              const canDelete = currentUser && p.ownerId && p.ownerId === currentUser.uid;
+              return `
+              <div class="relative rounded-xl overflow-hidden border border-orange-200 bg-orange-50">
+                <img src="${escapeHtml(p.src)}" alt="${escapeHtml(store.name)}" data-zoom-src="${escapeHtml(p.src)}" class="w-full h-20 object-cover cursor-pointer" />
+                ${
+                  canDelete
+                    ? `<button type="button" data-delete-photo="${escapeHtml(p.id)}" aria-label="写真を削除" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-stone-900/75 hover:bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow cursor-pointer">✕</button>`
+                    : ""
+                }
+              </div>`;
+            })
             .join("")}</div>`
         : `<p class="text-[11px] text-stone-500">まだ写真はありません。</p>`;
 
@@ -680,12 +689,29 @@
         img.addEventListener("click", () => openLightbox(img.getAttribute("data-zoom-src"), store.name));
       });
 
+      document.querySelectorAll("[data-delete-photo]").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          const pid = btn.getAttribute("data-delete-photo");
+          store.photos = (store.photos || []).filter((p) => String(p.id) !== String(pid));
+          await saveStoreCloud(store);
+          renderStoreList();
+          openDetailModal(store.id);
+          showToast("写真を削除しました");
+        });
+      });
+
       document.getElementById("modalPhotoInput").addEventListener("change", async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
         try {
           const dataUrl = await readImageAsDataUrl(file);
-          store.photos.push({ id: `p_${Date.now()}`, src: dataUrl, caption: store.name });
+          store.photos.push({
+            id: `p_${Date.now()}`,
+            src: dataUrl,
+            caption: store.name,
+            ownerId: currentUser ? currentUser.uid : null
+          });
           await saveStoreCloud(store);
           renderStoreList();
           openDetailModal(store.id);
