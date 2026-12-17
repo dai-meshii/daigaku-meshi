@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>五福 空きコマ・飯マップ | 開発者・運営コンソール</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans JP', 'Inter', sans-serif;
+      background-color: #f5efe6;
+      color: #292524;
+    }
+    @keyframes flashRing {
+      0% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.5); }
+      100% { box-shadow: 0 0 0 12px rgba(234, 88, 12, 0); }
+    }
+    .sync-flash { animation: flashRing 0.55s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-stone-900 text-white border-b border-stone-800 px-4 py-3.5">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-1.5 mb-0.5">
+          <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-500/25 text-orange-300">開発者・運営コンソール</span>
+          <span id="syncStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-700 text-stone-200">接続中...</span>
+        </div>
+        <h1 class="text-base sm:text-lg font-black leading-tight">五福 空きコマ・飯マップ 管理画面</h1>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="pendingCountBadge" class="text-xs font-black bg-orange-500 text-white px-3 py-1 rounded-full">審査待ち 0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-stone-900 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-xl border border-stone-700"></div>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5 space-y-5">
+
+    <!-- エラー案内ボックス -->
+    <div id="firebaseErrorBox" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs text-rose-900 space-y-1.5">
+      <div class="font-black">Firebase 接続エラー詳細</div>
+      <div id="firebaseErrorText" class="font-mono break-all leading-relaxed"></div>
+    </div>
+
+    <!-- タブ -->
+    <div class="bg-white rounded-2xl border border-stone-200 p-1.5 grid grid-cols-3 gap-1.5 shadow-xs">
+      <button type="button" data-tab="pending" class="tab-btn py-2.5 rounded-xl text-xs font-black bg-stone-900 text-white transition cursor-pointer">
+        審査待ちキュー
+      </button>
+      <button type="button" data-tab="manage" class="tab-btn py-2.5 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition cursor-pointer">
+        公開店舗を編集
+      </button>
+      <button type="button" data-tab="add" class="tab-btn py-2.5 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition cursor-pointer">
+        新規直接登録
+      </button>
+    </div>
+
+    <!-- ビュー1：審査待ちキュー -->
+    <section id="view-pending" class="space-y-3">
+      <div id="pendingList" class="space-y-3"></div>
+    </section>
+
+    <!-- ビュー2：公開店舗を編集・削除 -->
+    <section id="view-manage" class="hidden space-y-3">
+      <div id="manageList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- ビュー3：新規直接登録 -->
+    <section id="view-add" class="hidden">
+      <form id="directAddForm" class="bg-white rounded-3xl border border-stone-200 p-5 shadow-xs space-y-3 max-w-2xl mx-auto">
+        <h2 class="text-sm font-black text-stone-900">新しいお店を直接公開する</h2>
+        <input id="addName" type="text" required placeholder="店舗名 *" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="addGenre" type="text" placeholder="ジャンル（例：ラーメン・定食）" class="px-3.5 py-2 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500" />
+          <input id="addPrice" type="text" placeholder="価格帯（例：700〜900円）" class="px-3.5 py-2 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="addAccess" type="text" placeholder="アクセス（例：西門徒歩3分）" class="px-3.5 py-2 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500" />
+          <input id="addSceneLabel" type="text" placeholder="空きコマ適性（例：昼休み・空きコマ◎）" class="px-3.5 py-2 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500" />
+        </div>
+        <input id="addMenu" type="text" placeholder="看板・おすすめメニュー" class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500" />
+        <textarea id="addVoice" rows="3" required placeholder="富大生のリアルな一言・注意点 *" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500"></textarea>
+        <input id="addNote" type="text" placeholder="備考・営業時間メモ" class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500" />
+        <button type="submit" class="w-full py-3 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black cursor-pointer">
+          利用者画面に即時公開する
+        </button>
+      </form>
+    </section>
+
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = "toyama1meshi";
+    const firebaseConfig = {
+      apiKey: "AIzaSyCvzf-vB9dkItmRD9XpBLvyL49ycFjEt_Q",
+      authDomain: "toyama1meshi.firebaseapp.com",
+      projectId: "toyama1meshi",
+      storageBucket: "toyama1meshi.firebasestorage.app",
+      messagingSenderId: "263681880176",
+      appId: "1:263681880176:web:a54aeb9384180843ef84b5",
+      measurementId: "G-TW1X1MN5F1"
+    };
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    try {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } catch (e) {
+      console.warn("Firebase init skipped, falling back to localStorage:", e);
+    }
+
+    const STORAGE_KEY = "gofuku_meshi_final_stores_v1";
+    const PENDING_STORAGE_KEY = "gofuku_meshi_final_pending_v1";
+    const syncChannel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("gofuku_meshi_final_sync") : null;
+    let currentUser = null;
+
+    const DEFAULT_STORES = [
+      {
+        id: 1,
+        name: "楊記食堂（やんきしょくどう）",
+        genre: "ガチ中華（西安料理）",
+        access: "五福キャンパス西門すぐそば",
+        price: "700〜800円前後",
+        menu: "小籠包ワンタンセット（800円・小籠包8個とスープたっぷり）、肉夹馍（ロージャーモウ・700円）、麺類（大盛無料）",
+        sceneLabel: "昼休み・空きコマ◎（平日でも満席になる人気店）",
+        scenes: ["lunch", "free", "gatsuri"],
+        realVoice: "西安出身のご夫妻が営む本格派。日本語が得意ではないので翻訳アプリでやり取りするのが定番。麺の大盛無料でコスパ最強、午後の授業が眠くなるほど満腹になる。昼からアルコール提供もある。",
+        note: "2024年5月オープン",
+        photos: [],
+        reviews: []
+      },
+      {
+        id: 2,
+        name: "味処 ほっと",
+        genre: "定食・丼もの",
+        access: "大学前駅 徒歩約2分（五福キャンパスすぐ）",
+        price: "550〜1,000円以下",
+        menu: "チキン照り焼き定食（550円）、豚ロース生姜焼き定食（600円）※ライス・スープ付",
+        sceneLabel: "昼休み・サク飯◎",
+        scenes: ["lunch", "gatsuri", "campus"],
+        realVoice: "とにかく安くてボリュームがある富大生の強い味方。金欠の月末でも助かるワンコイン〜600円台の定食が神。車で行く場合は駐車場をお店の人に確認する。",
+        note: "コスパ重視",
+        photos: [],
+        reviews: []
+      },
+      {
+        id: 3,
+        name: "カリカット",
+        genre: "カレー・ピラフ・洋食",
+        access: "五福キャンパス周辺（市電・大学前エリア）",
+        price: "〜1,000円前後",
+        menu: "野菜玉子カレー、各種カレー・ピラフ・スパゲッティ・定食",
+        sceneLabel: "空きコマ・がっつり飯◎",
+        scenes: ["lunch", "free", "gatsuri"],
+        realVoice: "トッピングの種類が豊富で、自分好みにカスタムできる和風カレー。カレーだけでなくピラフやスパゲッティもあり、その日の気分で選べる定番店。",
+        note: "営業時間目安 11:00〜23:00（火曜定休）",
+        photos: [],
+        reviews: []
+      },
+      {
+        id: 4,
+        name: "麺屋 豚道場",
+        genre: "ラーメン（二郎系）",
+        access: "五福1922-5（キャンパスから約314m）",
+        price: "1,000円前後",
+        menu: "ラーメン各種",
+        sceneLabel: "空きコマ・放課後推奨（並びや匂い注意）",
+        scenes: ["free", "gatsuri"],
+        realVoice: "キャンパスからすぐ行ける行列店。ニンニク・アブラの量や並び時間を考えると、1時間きっちりの昼休みより「空きコマ」や「放課後」に覚悟を決めて行くのが富大生のセオリー。",
+        note: "男子学生や二郎系好きに大人気",
+        photos: [],
+        reviews: []
+      },
+      {
+        id: 5,
+        name: "中華料理 とんとん亭",
+        genre: "町中華",
+        access: "五福3363（キャンパスから約216m）",
+        price: "〜1,000円前後",
+        menu: "中華メニュー全般",
+        sceneLabel: "昼休み・空きコマ◎（キャンパス至近）",
+        scenes: ["lunch", "free", "campus"],
+        realVoice: "五福キャンパスから200mちょっとという圧倒的な近さ。次の講義までの移動時間を最小限にしたい日や、サクッと町中華を食べたい日に重宝する。",
+        note: "キャンパス至近",
+        photos: [],
+        reviews: []
+      },
+      {
+        id: 6,
+        name: "麺処 福助",
+        genre: "ラーメン",
+        access: "五福キャンパス周辺（約349m）",
+        price: "〜1,000円前後",
+        menu: "ラーメン各種",
+        sceneLabel: "空きコマ・昼休み◎",
+        scenes: ["lunch", "free", "gatsuri"],
+        realVoice: "豚道場と並ぶ五福ラーメン激戦区の一角。その日の混み具合や気分で「今日はどこのラーメンにするか」と友達と議論になりがちな定番スポット。",
+        note: "ラーメン激戦区",
+        photos: [],
+        reviews: []
+      },
+      {
+        id: 7,
+        name: "長命うどん処 太閤",
+        genre: "うどん・そば・丼・居酒屋",
+        access: "五福キャンパス周辺",
+        price: "500円〜1,000円前後",
+        menu: "味噌煮込みうどん（500円）、各種丼・定食セット",
+        sceneLabel: "昼休み・夜・飲み会まで幅広く◎",
+        scenes: ["lunch", "free"],
+        realVoice: "昼はワンコインからうどんや定食が食べられるのに、夜は居酒屋使いもできる二刀流。富山の寒い冬、空きコマに食べる熱々の味噌煮込みうどんは最高。",
+        note: "営業時間目安 11:00〜23:00（不定休）",
+        photos: [],
+        reviews: []
+      },
+      {
+        id: 8,
+        name: "Cafe5",
+        genre: "カフェ",
+        access: "五福キャンパス周辺（市電・大学前エリア）",
+        price: "〜1,000円前後",
+        menu: "ランチ、ケーキ、ドリンク",
+        sceneLabel: "空きコマ長め・レポート作業・友達との休憩◎",
+        scenes: ["free", "cafe"],
+        realVoice: "市電・大学前エリアでドリンクもケーキもランチも美味しい貴重なカフェ。がっつり飯屋が多い五福周辺で、空きコマをゆったり過ごしたい時やご褒美タイムに重宝する。",
+        note: "スイーツ・休憩枠",
+        photos: [],
+        reviews: []
+      },
+      {
+        id: 9,
+        name: "富山大学 第2大学食堂（富山住友電工Café）",
+        genre: "学食・カフェ",
+        access: "五福キャンパス構内",
+        price: "ワンコイン前後",
+        menu: "学食定番メニュー、生協共同オリジナルメニュー",
+        sceneLabel: "昼休み・空きコマ最強（移動時間ゼロ）",
+        scenes: ["lunch", "free", "cafe", "campus"],
+        realVoice: "雨や雪の日でも外に出ずに行ける最終兵器。12時台のピークは激混みするので、空きコマがある日は11時台や13時台にずらして使うのが鉄則。",
+        note: "学内インフラ（生協）",
+        photos: [],
+        reviews: []
+      }
+    ];
+
+    const DEFAULT_PENDING = [
+      {
+        id: "pend_1",
+        name: "五福ベーカリー（テスト申請）",
+        genre: "パン・軽食",
+        access: "西門から徒歩3分",
+        price: "300〜600円",
+        menu: "焼きそばパン、メロンパン",
+        sceneLabel: "昼休み・サク飯◎",
+        scenes: ["lunch", "free"],
+        realVoice: "空きコマにサッと買える。焼きそばパンが昼前に売り切れるので注意！",
+        note: "初期テスト申請"
+      }
+    ];
+
+    let stores = [];
+    let pendingStores = [];
+    let toastTimer = null;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add("hidden"), 2500);
+    }
+
+    function setSyncBadge(text, isCloud) {
+      const badge = document.getElementById("syncStatusBadge");
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = isCloud
+        ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white"
+        : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-700 text-stone-200";
+    }
+
+    function showErrorBox(err) {
+      const errBox = document.getElementById("firebaseErrorBox");
+      const errText = document.getElementById("firebaseErrorText");
+      if (!errBox || !errText) return;
+      errBox.classList.remove("hidden");
+      if (err?.code === "permission-denied" || String(err?.message || "").includes("Missing or insufficient permissions")) {
+        errText.textContent = "Firestoreの権限エラー（permission-denied）です。Firebaseコンソールの「Firestore Database → ルール」で artifacts/toyama1meshi/public/data/{document=**} への読み書きを許可して「公開」してください。";
+      } else {
+        errText.textContent = `${err?.code || "error"}: ${err?.message || err}`;
+      }
+    }
+
+    function loadStoresLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return DEFAULT_STORES.map((s) => ({ ...s }));
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_STORES.map((s) => ({ ...s }));
+      } catch (e) {
+        return DEFAULT_STORES.map((s) => ({ ...s }));
+      }
+    }
+
+    function saveStoresLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stores));
+        if (syncChannel) syncChannel.postMessage({ type: "STORES_UPDATED" });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function loadPendingLocal() {
+      try {
+        const raw = localStorage.getItem(PENDING_STORAGE_KEY);
+        if (!raw) return DEFAULT_PENDING.map((p) => ({ ...p }));
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : DEFAULT_PENDING.map((p) => ({ ...p }));
+      } catch (e) {
+        return DEFAULT_PENDING.map((p) => ({ ...p }));
+      }
+    }
+
+    function savePendingLocal() {
+      try {
+        localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(pendingStores));
+        if (syncChannel) syncChannel.postMessage({ type: "PENDING_UPDATED" });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function saveStoreCloud(store) {
+      if (db && currentUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'stores', String(store.id)), store);
+          return;
+        } catch (err) {
+          console.error("Firestore save error:", err);
+          showErrorBox(err);
+        }
+      }
+      saveStoresLocal();
+    }
+
+    async function deleteStoreCloud(storeId) {
+      if (db && currentUser) {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'stores', String(storeId)));
+          return;
+        } catch (err) {
+          console.error("Firestore delete error:", err);
+          showErrorBox(err);
+        }
+      }
+      saveStoresLocal();
+    }
+
+    async function deletePendingCloud(pendingId) {
+      if (db && currentUser) {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'pendingStores', String(pendingId)));
+          return;
+        } catch (err) {
+          console.error("Firestore pending delete error:", err);
+          showErrorBox(err);
+        }
+      }
+      savePendingLocal();
+    }
+
+    async function initCloudSync() {
+      if (!auth || !db) {
+        stores = loadStoresLocal();
+        pendingStores = loadPendingLocal();
+        setSyncBadge("ローカル動作", false);
+        renderPending();
+        renderManageList();
+        return;
+      }
+      try {
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        if (!currentUser) return;
+
+        setSyncBadge("Firebase同期中", true);
+
+        onSnapshot(
+          collection(db, 'artifacts', appId, 'public', 'data', 'stores'),
+          async (snapshot) => {
+            if (snapshot.empty) {
+              stores = DEFAULT_STORES.map((s) => ({ ...s }));
+              for (const s of stores) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'stores', String(s.id)), s);
+              }
+            } else {
+              stores = snapshot.docs.map((d) => d.data());
+              stores.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+            }
+            renderManageList();
+          },
+          (error) => {
+            console.error("Stores snapshot error:", error);
+            setSyncBadge("ローカル動作", false);
+            showErrorBox(error);
+            stores = loadStoresLocal();
+            pendingStores = loadPendingLocal();
+            renderPending();
+            renderManageList();
+          }
+        );
+
+        onSnapshot(
+          collection(db, 'artifacts', appId, 'public', 'data', 'pendingStores'),
+          (snapshot) => {
+            pendingStores = snapshot.docs.map((d) => d.data());
+            renderPending();
+          },
+          (error) => {
+            console.error("Pending snapshot error:", error);
+            showErrorBox(error);
+          }
+        );
+      } catch (err) {
+        console.error("Admin cloud init failed:", err);
+        setSyncBadge("ローカル動作", false);
+        showErrorBox(err);
+        stores = loadStoresLocal();
+        pendingStores = loadPendingLocal();
+        renderPending();
+        renderManageList();
+      }
+    }
+
+    function runAiPolish(box, prefix) {
+      const voiceEl = box.querySelector(`[data-${prefix}-voice]`);
+      if (!voiceEl) return;
+      let text = voiceEl.value.trim().replace(/\s+/g, " ");
+      if (text && !/[。！!]$/.test(text)) text += "。";
+      voiceEl.value = text;
+      showToast("AI整形：文章と句読点を整えました");
+    }
+
+    function renderPending() {
+      document.getElementById("pendingCountBadge").textContent = `審査待ち ${pendingStores.length}`;
+      const container = document.getElementById("pendingList");
+      container.innerHTML = "";
+
+      if (pendingStores.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-stone-200 p-8 text-center text-xs text-stone-500">審査待ちのお店はありません。</div>`;
+        return;
+      }
+
+      pendingStores.forEach((p) => {
+        const box = document.createElement("div");
+        box.className = "bg-white rounded-2xl border border-orange-200 p-4 shadow-xs space-y-2.5";
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">審査待ち</span>
+            <button type="button" data-reject class="text-[11px] font-bold text-stone-400 hover:text-rose-600 cursor-pointer">却下</button>
+          </div>
+          <input data-p-name type="text" value="${escapeHtml(p.name)}" class="w-full px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-bold" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input data-p-genre type="text" value="${escapeHtml(p.genre)}" placeholder="ジャンル" class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs" />
+            <input data-p-price type="text" value="${escapeHtml(p.price)}" placeholder="価格帯" class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs" />
+            <input data-p-access type="text" value="${escapeHtml(p.access)}" placeholder="アクセス" class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs" />
+          </div>
+          <textarea data-p-voice rows="2" class="w-full px-3 py-1.5 rounded-xl border border-stone-200 text-xs">${escapeHtml(p.realVoice)}</textarea>
+          <div class="flex items-center gap-2">
+            <button type="button" data-ai-polish class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer">AI整形</button>
+            <button type="button" data-approve class="flex-1 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black cursor-pointer">承認して公開</button>
+          </div>
+        `;
+        box.querySelector("[data-ai-polish]").addEventListener("click", () => runAiPolish(box, "p"));
+        box.querySelector("[data-reject]").addEventListener("click", async () => {
+          pendingStores = pendingStores.filter((x) => x.id !== p.id);
+          await deletePendingCloud(p.id);
+          renderPending();
+          showToast("申請を却下しました");
+        });
+        box.querySelector("[data-approve]").addEventListener("click", async () => {
+          const nextId = stores.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+          const approved = {
+            id: nextId,
+            name: box.querySelector("[data-p-name]").value.trim() || p.name,
+            genre: box.querySelector("[data-p-genre]").value.trim() || "その他",
+            access: box.querySelector("[data-p-access]").value.trim() || "五福キャンパス周辺",
+            price: box.querySelector("[data-p-price]").value.trim() || "要確認",
+            menu: p.menu || "要確認",
+            sceneLabel: p.sceneLabel || "空きコマ・昼休み◎",
+            scenes: Array.isArray(p.scenes) ? p.scenes : ["lunch", "free"],
+            realVoice: box.querySelector("[data-p-voice]").value.trim() || p.realVoice,
+            note: p.note || "承認済み",
+            photos: [],
+            reviews: []
+          };
+          stores.unshift(approved);
+          pendingStores = pendingStores.filter((x) => x.id !== p.id);
+          await saveStoreCloud(approved);
+          await deletePendingCloud(p.id);
+          renderPending();
+          renderManageList();
+          showToast(`「${approved.name}」を利用者画面に公開しました！`);
+        });
+        container.appendChild(box);
+      });
+    }
+
+    function renderManageList() {
+      const container = document.getElementById("manageList");
+      container.innerHTML = "";
+
+      stores.forEach((s) => {
+        const box = document.createElement("div");
+        box.className = "bg-white rounded-2xl border border-stone-200 p-4 shadow-xs space-y-2.5";
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold text-stone-500">公開中 #${s.id}</span>
+            <button type="button" data-del class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">削除</button>
+          </div>
+          <input data-e-name type="text" value="${escapeHtml(s.name)}" class="w-full px-3 py-1.5 rounded-xl border border-stone-200 text-xs font-bold" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input data-e-genre type="text" value="${escapeHtml(s.genre)}" placeholder="ジャンル" class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs" />
+            <input data-e-price type="text" value="${escapeHtml(s.price)}" placeholder="価格帯" class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs" />
+            <input data-e-access type="text" value="${escapeHtml(s.access)}" placeholder="アクセス" class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs" />
+          </div>
+          <textarea data-e-voice rows="2" class="w-full px-3 py-1.5 rounded-xl border border-stone-200 text-xs">${escapeHtml(s.realVoice)}</textarea>
+          <div class="flex items-center gap-2">
+            <button type="button" data-e-ai class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer">AI整形</button>
+            <button type="button" data-save class="flex-1 py-2 rounded-xl bg-stone-900 hover:bg-orange-600 text-white text-xs font-black cursor-pointer">変更を保存</button>
+          </div>
+        `;
+        box.querySelector("[data-e-ai]").addEventListener("click", () => runAiPolish(box, "e"));
+        box.querySelector("[data-save]").addEventListener("click", async () => {
+          s.name = box.querySelector("[data-e-name]").value.trim() || s.name;
+          s.genre = box.querySelector("[data-e-genre]").value.trim() || s.genre;
+          s.price = box.querySelector("[data-e-price]").value.trim() || s.price;
+          s.access = box.querySelector("[data-e-access]").value.trim() || s.access;
+          s.realVoice = box.querySelector("[data-e-voice]").value.trim() || s.realVoice;
+          await saveStoreCloud(s);
+          showToast(`「${s.name}」の更新を利用者画面に反映しました！`);
+        });
+        box.querySelector("[data-del]").addEventListener("click", async () => {
+          stores = stores.filter((x) => x.id !== s.id);
+          await deleteStoreCloud(s.id);
+          renderManageList();
+          showToast(`「${s.name}」を削除しました`);
+        });
+        container.appendChild(box);
+      });
+    }
+
+    function switchTab(tab) {
+      ["pending", "manage", "add"].forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== tab);
+      });
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-tab") === tab;
+        btn.className = active
+          ? "tab-btn py-2.5 rounded-xl text-xs font-black bg-stone-900 text-white transition cursor-pointer"
+          : "tab-btn py-2.5 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 transition cursor-pointer";
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+    });
+
+    document.getElementById("directAddForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("addName").value.trim();
+      const realVoice = document.getElementById("addVoice").value.trim();
+      if (!name || !realVoice) return;
+      const nextId = stores.reduce((m, s) => Math.max(m, Number(s.id) || 0), 0) + 1;
+      const newStore = {
+        id: nextId,
+        name,
+        genre: document.getElementById("addGenre").value.trim() || "その他",
+        access: document.getElementById("addAccess").value.trim() || "五福キャンパス周辺",
+        price: document.getElementById("addPrice").value.trim() || "要確認",
+        menu: document.getElementById("addMenu").value.trim() || "要確認",
+        sceneLabel: document.getElementById("addSceneLabel").value.trim() || "空きコマ・昼休み◎",
+        scenes: ["lunch", "free"],
+        realVoice,
+        note: document.getElementById("addNote").value.trim() || "運営登録",
+        photos: [],
+        reviews: []
+      };
+      stores.unshift(newStore);
+      await saveStoreCloud(newStore);
+      e.target.reset();
+      renderManageList();
+      switchTab("manage");
+      showToast(`「${name}」を利用者画面に即時公開しました！`);
+    });
+
+    // ローカルフォールバック時の別タブ同期
+    window.addEventListener("storage", (e) => {
+      if (!db && e.key === PENDING_STORAGE_KEY) {
+        pendingStores = loadPendingLocal();
+        renderPending();
+        showToast("新しいリクエストが届きました！");
+      } else if (!db && e.key === STORAGE_KEY) {
+        stores = loadStoresLocal();
+        renderManageList();
+      }
+    });
+    if (syncChannel) {
+      syncChannel.addEventListener("message", (e) => {
+        if (!db && e.data?.type === "PENDING_UPDATED") {
+          pendingStores = loadPendingLocal();
+          renderPending();
+          showToast("新しいリクエストが届きました！");
+        } else if (!db && e.data?.type === "STORES_UPDATED") {
+          stores = loadStoresLocal();
+          renderManageList();
+        }
+      });
+    }
+
+    initCloudSync();
+  </script>
+</body>
+</html>
