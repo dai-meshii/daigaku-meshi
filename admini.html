@@ -90,6 +90,13 @@
         <input id="addMenu" type="text" placeholder="看板・おすすめメニュー" class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500" />
         <textarea id="addVoice" rows="3" required placeholder="富大生のリアルな一言・注意点 *" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500"></textarea>
         <input id="addNote" type="text" placeholder="備考・営業時間メモ" class="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-xs outline-none focus:border-orange-500" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <input id="addCoupon" type="text" placeholder="富大生限定クーポン（例：学生証提示で大盛無料）" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50/40 text-xs outline-none focus:border-amber-500" />
+          <label class="flex items-center gap-2 px-3.5 py-2 rounded-xl border border-orange-200 bg-orange-50/50 text-xs font-bold text-orange-900 cursor-pointer">
+            <input id="addIsPr" type="checkbox" class="rounded text-orange-600 focus:ring-orange-500" />
+            PR・スポンサー枠として優先表示
+          </label>
+        </div>
         <button type="submit" class="w-full py-3 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black cursor-pointer">
           利用者画面に即時公開する
         </button>
@@ -569,6 +576,13 @@
             <input data-e-access type="text" value="${escapeHtml(s.access)}" placeholder="アクセス" class="px-3 py-1.5 rounded-xl border border-stone-200 text-xs" />
           </div>
           <textarea data-e-voice rows="2" class="w-full px-3 py-1.5 rounded-xl border border-stone-200 text-xs">${escapeHtml(s.realVoice)}</textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <input data-e-coupon type="text" value="${escapeHtml(s.coupon || "")}" placeholder="富大生限定クーポン（任意）" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50/40 text-xs" />
+            <label class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-orange-200 bg-orange-50/50 text-xs font-bold text-orange-900 cursor-pointer">
+              <input data-e-pr type="checkbox" ${s.isPr ? "checked" : ""} class="rounded text-orange-600" />
+              PR・スポンサー枠
+            </label>
+          </div>
           ${photosHtml}
           <div class="flex items-center gap-2">
             <button type="button" data-e-ai class="px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer">AI整形</button>
@@ -591,6 +605,8 @@
           s.price = box.querySelector("[data-e-price]").value.trim() || s.price;
           s.access = box.querySelector("[data-e-access]").value.trim() || s.access;
           s.realVoice = box.querySelector("[data-e-voice]").value.trim() || s.realVoice;
+          s.coupon = box.querySelector("[data-e-coupon]").value.trim();
+          s.isPr = box.querySelector("[data-e-pr]").checked;
           await saveStoreCloud(s);
           showToast(`「${s.name}」の更新を利用者画面に反映しました！`);
         });
@@ -637,6 +653,8 @@
         scenes: ["lunch", "free"],
         realVoice,
         note: document.getElementById("addNote").value.trim() || "運営登録",
+        coupon: document.getElementById("addCoupon").value.trim(),
+        isPr: document.getElementById("addIsPr").checked,
         photos: [],
         reviews: []
       };
