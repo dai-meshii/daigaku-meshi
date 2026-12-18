@@ -26,6 +26,37 @@
       100% { box-shadow: 0 0 0 12px rgba(234, 88, 12, 0); }
     }
     .sync-flash { animation: flashRing 0.55s ease-out; }
+    @keyframes rainbowBorder {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .gacha-rainbow {
+      background: linear-gradient(90deg, #ff0080, #ff8c00, #ffd700, #00e676, #00b0ff, #d500f9, #ff0080);
+      background-size: 400% 400%;
+      animation: rainbowBorder 1.8s linear infinite;
+    }
+    @keyframes gachaShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      20% { transform: translate(-4px, 2px) rotate(-1.5deg); }
+      40% { transform: translate(4px, -2px) rotate(1.5deg); }
+      60% { transform: translate(-3px, -1px) rotate(-1deg); }
+      80% { transform: translate(3px, 2px) rotate(1deg); }
+    }
+    .animate-shake { animation: gachaShake 0.25s infinite; }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(340px) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: 0;
+      width: 10px;
+      height: 10px;
+      z-index: 90;
+      pointer-events: none;
+      animation: confettiFall 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
   </style>
 </head>
 <body class="min-h-screen flex justify-center sm:py-6">
@@ -499,16 +530,18 @@
 
     function getFilteredStores() {
       const q = searchQuery.trim().toLowerCase();
-      return stores.filter((s) => {
-        const matchScene = activeScene === "ALL" || (s.scenes || []).includes(activeScene);
-        const matchQ =
-          !q ||
-          [s.name, s.genre, s.access, s.price, s.menu, s.sceneLabel, s.realVoice, s.note]
-            .join(" ")
-            .toLowerCase()
-            .includes(q);
-        return matchScene && matchQ;
-      });
+      return stores
+        .filter((s) => {
+          const matchScene = activeScene === "ALL" || (s.scenes || []).includes(activeScene);
+          const matchQ =
+            !q ||
+            [s.name, s.genre, s.access, s.price, s.menu, s.sceneLabel, s.realVoice, s.note, s.coupon]
+              .join(" ")
+              .toLowerCase()
+              .includes(q);
+          return matchScene && matchQ;
+        })
+        .sort((a, b) => (b.isPr ? 1 : 0) - (a.isPr ? 1 : 0));
     }
 
     function renderChips() {
@@ -546,13 +579,18 @@
         const stats = getReviewStats(store);
         const hasPhoto = Array.isArray(store.photos) && store.photos.length > 0;
         const card = document.createElement("article");
-        card.className = "bg-white rounded-3xl border border-orange-200/90 shadow-xs overflow-hidden";
+        card.className = store.isPr
+          ? "bg-white rounded-3xl border-2 border-amber-400 shadow-sm overflow-hidden"
+          : "bg-white rounded-3xl border border-orange-200/90 shadow-xs overflow-hidden";
 
         card.innerHTML = `
           ${hasPhoto ? `<img src="${escapeHtml(store.photos[0].src)}" alt="${escapeHtml(store.name)}" class="w-full h-36 object-cover" />` : ""}
           <div class="p-4 space-y-2">
             <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">${escapeHtml(store.genre)}</span>
+              <div class="flex items-center gap-1.5">
+                ${store.isPr ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-stone-900">PR</span>` : ""}
+                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">${escapeHtml(store.genre)}</span>
+              </div>
               <div class="flex items-center gap-1.5">
                 ${stats.count > 0 ? `<span class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">★ ${stats.avg} (${stats.count})</span>` : ""}
                 <span class="text-[10px] font-bold text-stone-600 bg-stone-100 px-2 py-0.5 rounded-full">${escapeHtml(store.price)}</span>
@@ -560,6 +598,11 @@
             </div>
             <h3 class="text-base font-black text-stone-900 leading-snug">${escapeHtml(store.name)}</h3>
             <p class="text-[11px] text-stone-500">${escapeHtml(store.access)}</p>
+            ${
+              store.coupon
+                ? `<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-1.5 text-[11px] font-black text-amber-900">🎁 ${escapeHtml(store.coupon)}</div>`
+                : ""
+            }
             <div class="rounded-2xl bg-orange-50/70 border border-orange-100 p-3">
               <div class="text-[10px] font-black text-orange-700 mb-0.5">富大生のリアルな一言</div>
               <p class="text-xs text-stone-800 leading-relaxed line-clamp-3">${escapeHtml(store.realVoice)}</p>
@@ -636,6 +679,15 @@
         : `<p class="text-[11px] text-stone-500">まだ口コミはありません。最初の感想を投稿してみてください！</p>`;
 
       document.getElementById("modalBody").innerHTML = `
+        ${
+          store.coupon
+            ? `<div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-3.5 text-center space-y-0.5">
+                 <div class="text-[10px] font-black text-amber-700">🎁 富大生限定クーポン</div>
+                 <div class="text-sm font-black text-stone-900">${escapeHtml(store.coupon)}</div>
+                 <div class="text-[10px] text-stone-500">お会計・注文時にこの画面と学生証を提示してください</div>
+               </div>`
+            : ""
+        }
         <div class="rounded-2xl bg-orange-50 border border-orange-200 p-3.5">
           <div class="text-[10px] font-black text-orange-800 mb-1">富大生のリアルな一言・注意点</div>
           <p class="text-stone-800 leading-relaxed">${escapeHtml(store.realVoice)}</p>
@@ -772,22 +824,88 @@
     });
 
     document.getElementById("spinGachaBtn").addEventListener("click", () => {
+      const btn = document.getElementById("spinGachaBtn");
+      if (btn.disabled) return;
       const scene = document.getElementById("gachaSceneSelect").value;
       const pool = scene === "ALL" ? stores : stores.filter((s) => (s.scenes || []).includes(scene));
       const target = pool.length ? pool : stores;
       if (!target.length) return;
-      const picked = target[Math.floor(Math.random() * target.length)];
+
+      btn.disabled = true;
+      btn.textContent = "抽選中...";
       const el = document.getElementById("gachaResult");
-      el.innerHTML = `
-        <div class="rounded-3xl bg-gradient-to-r from-orange-500 to-amber-500 text-white p-5 shadow-md animate-pop space-y-2">
-          <div class="text-[11px] font-bold text-orange-100">今日の空きコマ飯はこれに決定！</div>
-          <div class="text-xl font-black">${escapeHtml(picked.name)}</div>
-          <div class="text-xs text-orange-50">${escapeHtml(picked.genre)} ｜ ${escapeHtml(picked.price)}</div>
-          <p class="text-xs bg-white/15 rounded-2xl p-3 leading-relaxed">${escapeHtml(picked.realVoice)}</p>
-          <button id="gachaOpenDetail" type="button" class="w-full py-2.5 rounded-xl bg-white text-orange-700 text-xs font-black cursor-pointer">詳細・口コミを見る</button>
-        </div>
-      `;
-      document.getElementById("gachaOpenDetail").addEventListener("click", () => openDetailModal(picked.id));
+      const picked = target[Math.floor(Math.random() * target.length)];
+      const isUr = Boolean(picked.isPr || picked.coupon);
+
+      function spawnConfetti() {
+        const colors = ["#ff0080", "#ffd700", "#00e676", "#00b0ff", "#ff6d00", "#d500f9"];
+        for (let i = 0; i < 36; i++) {
+          const piece = document.createElement("div");
+          piece.className = "confetti-piece rounded-xs";
+          piece.style.left = `${Math.random() * 100}vw`;
+          piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+          piece.style.animationDelay = `${Math.random() * 0.25}s`;
+          piece.style.width = `${7 + Math.random() * 6}px`;
+          piece.style.height = `${7 + Math.random() * 6}px`;
+          document.body.appendChild(piece);
+          setTimeout(() => piece.remove(), 1800);
+        }
+      }
+
+      let step = 0;
+      const totalSteps = 18;
+      function tick() {
+        const temp = target[Math.floor(Math.random() * target.length)];
+        const isLastFew = step >= totalSteps - 4;
+        el.innerHTML = `
+          <div class="p-[3px] rounded-3xl gacha-rainbow shadow-xl ${isLastFew ? "animate-shake" : ""}">
+            <div class="rounded-[1.35rem] bg-stone-900 text-white p-5 text-center space-y-2">
+              <div class="text-xs font-black tracking-widest text-amber-300 animate-pulse">
+                ${isLastFew ? "🔥 激アツ!! 確定間近!! 🔥" : "⚡ 高速抽選中... ⚡"}
+              </div>
+              <div class="text-lg font-black truncate">${escapeHtml(temp.name)}</div>
+              <div class="text-[11px] text-stone-400">${escapeHtml(temp.genre)} ｜ ${escapeHtml(temp.price)}</div>
+            </div>
+          </div>
+        `;
+        step++;
+        if (step < totalSteps) {
+          const delay = step < 10 ? 55 : step < 15 ? 110 : 210;
+          setTimeout(tick, delay);
+        } else {
+          if (navigator.vibrate) navigator.vibrate([80, 40, 120]);
+          spawnConfetti();
+          el.innerHTML = `
+            <div class="p-[4px] rounded-3xl gacha-rainbow shadow-2xl animate-pop">
+              <div class="rounded-[1.3rem] bg-gradient-to-br from-stone-900 via-stone-900 to-orange-950 text-white p-5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-300 to-yellow-500 text-stone-950">
+                    ${isUr ? "👑 UR・超激アツ確定！" : "✨ SSR・今日の飯確定！"}
+                  </span>
+                  <span class="text-xs font-black text-amber-300">大当たり！</span>
+                </div>
+                <div class="text-2xl font-black leading-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-orange-300">
+                  ${escapeHtml(picked.name)}
+                </div>
+                <div class="text-xs font-bold text-orange-200">${escapeHtml(picked.genre)} ｜ ${escapeHtml(picked.price)}</div>
+                ${
+                  picked.coupon
+                    ? `<div class="rounded-xl bg-amber-400/20 border border-amber-300 px-3 py-1.5 text-xs font-black text-amber-200">🎁 ${escapeHtml(picked.coupon)}</div>`
+                    : ""
+                }
+                <p class="text-xs bg-white/10 rounded-2xl p-3 leading-relaxed">${escapeHtml(picked.realVoice)}</p>
+                <button id="gachaOpenDetail" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-stone-950 text-xs font-black shadow-lg cursor-pointer">
+                  🔥 詳細・口コミを見て今すぐ行く！
+                </button>
+              </div>
+            </div>
+          `;
+          document.getElementById("gachaOpenDetail").addEventListener("click", () => openDetailModal(picked.id));
+          btn.disabled = false;
+          btn.textContent = "もう1回ガチャを回す！";
+        }
+      }
+      tick();
     });
 
     document.getElementById("requestForm").addEventListener("submit", async (e) => {
