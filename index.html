@@ -3,28 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>富山ランチ・五福の安いおすすめ飯マップ｜富山大学周辺・ラーメン・定食</title>
-  <meta name="description" content="富山市・五福（富山大学・大学前駅）周辺のランチ・ラーメン・定食・カフェを探せる地域密着グルメマップ。安いコスパ最強店から人気の二郎系・町中華まで、口コミ・限定クーポン・飯ガチャで今日のごはんがすぐ決まる！" />
-  <meta name="keywords" content="富山 ランチ,富山市 ランチ,富山 安い ランチ,富山 ラーメン,富山大学 ランチ,五福 ランチ,大学前駅 グルメ,空きコマ,飯マップ" />
+  <title>富山ランチ・五福の安いご飯まとめ｜五福 空きコマ・飯マップ（富山大学周辺）</title>
+  <meta name="description" content="富山市のランチ・安いご飯・ラーメン・定食・カフェを探すなら！富山大学五福キャンパス周辺の学生おすすめ店を空きコマや昼休みで検索できる飯マップ。口コミ、限定クーポン、飯ガチャ付き。" />
+  <meta name="keywords" content="富山,ランチ,富山市,安い,ラーメン,定食,カフェ,富山大学,富大,五福,空きコマ,飯マップ,グルメ" />
   <link rel="canonical" href="https://dai-meshii.github.io/daigaku-meshi/" />
 
+  <!-- 構造化データ（Googleに「富山市の飲食店・ランチガイド」と伝える） -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "五福 空きコマ・飯マップ（富山ランチガイド）",
+      "url": "https://dai-meshii.github.io/daigaku-meshi/",
+      "description": "富山県富山市・富山大学五福キャンパス周辺のランチ、ラーメン、定食、カフェをまとめた学生向けグルメマップ。",
+      "inLanguage": "ja"
+    }
+  </script>
+
   <!-- OGP / SNSシェア用 -->
-  <meta property="og:title" content="富山ランチ・五福の安いおすすめ飯マップ｜富山大学周辺" />
-  <meta property="og:description" content="富山市・五福エリアのランチ・ラーメン・定食を即検索！口コミ・限定クーポン・どぱがき飯ガチャ付き。" />
+  <meta property="og:title" content="五福 空きコマ・飯マップ | 富山大学 五福キャンパス" />
+  <meta property="og:description" content="昼休みや空きコマの飯選びを即解決！口コミ・限定クーポン・どぱがき飯ガチャ付き。" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://dai-meshii.github.io/daigaku-meshi/" />
   <meta name="twitter:card" content="summary" />
 
-  <!-- Google向け構造化データ（WebSite） -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "富山ランチ・五福 空きコマ飯マップ",
-    "url": "https://dai-meshii.github.io/daigaku-meshi/",
-    "description": "富山市・富山大学五福キャンパス周辺の安いランチ・ラーメン・定食・カフェを探せるグルメマップ。"
-  }
-  </script>
+  <!-- Google AdSense 自動広告 -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6500649104860960"
+     crossorigin="anonymous"></script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -84,8 +90,6 @@
       animation: confettiFall 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
     }
   </style>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6500649104860960"
-     crossorigin="anonymous"></script>
 </head>
 <body class="h-[100dvh] sm:h-screen flex justify-center sm:py-6 overflow-hidden">
 
@@ -137,6 +141,16 @@
             <option value="cafe">カフェ・休憩</option>
             <option value="campus">学内・至近</option>
           </select>
+          <div class="text-left bg-orange-50/50 border border-orange-200 rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black text-orange-900">🎯 候補のお店を選ぶ</span>
+              <div class="flex items-center gap-1.5">
+                <button id="gachaSelectAllBtn" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-white border border-orange-200 text-orange-700 hover:bg-orange-100 active:scale-95 transition cursor-pointer">全選択</button>
+                <button id="gachaClearAllBtn" type="button" class="text-[11px] font-bold px-3 py-1.5 rounded-full bg-white border border-stone-200 text-stone-500 hover:bg-stone-100 active:scale-95 transition cursor-pointer">全解除</button>
+              </div>
+            </div>
+            <div id="gachaStoreCheckList" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
+          </div>
           <button id="spinGachaBtn" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 active:scale-[0.98] text-white text-sm font-black shadow-md transition cursor-pointer">
             ガチャを回す！
           </button>
@@ -461,6 +475,8 @@
     let isGachaSpinning = false;
     let isSoundEnabled = true;
     let audioCtx = null;
+    let customGachaIds = new Set();
+    let isGachaIdsInitialized = false;
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -681,8 +697,7 @@
           const matchScene = activeScene === "ALL" || (s.scenes || []).includes(activeScene);
           const matchQ =
             !q ||
-            [s.name, s.genre, s.access, s.price, s.menu, s.sceneLabel, s.realVoice, s.note, s.coupon]
-              .join(" ")
+            `${s.name} ${s.genre} ${s.access} ${s.menu} ${s.realVoice} ${s.note || ""} ${s.coupon || ""}`
               .toLowerCase()
               .includes(q);
           return matchScene && matchQ;
@@ -691,27 +706,58 @@
     }
 
     function renderChips() {
-      const el = document.getElementById("sceneChips");
-      if (!el) return;
-      el.innerHTML = "";
+      const container = document.getElementById("sceneChips");
+      if (!container) return;
+      container.innerHTML = "";
       SCENE_CHIPS.forEach((chip) => {
-        const active = activeScene === chip.key;
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = active
-          ? "shrink-0 px-3 py-1.5 rounded-full text-xs font-black bg-orange-600 text-white shadow-xs cursor-pointer"
-          : "shrink-0 px-3 py-1.5 rounded-full text-xs font-bold bg-white text-stone-600 border border-orange-200 hover:bg-orange-50 cursor-pointer";
+        const isActive = activeScene === chip.key;
+        btn.className = isActive
+          ? "shrink-0 px-3.5 py-1.5 rounded-full text-xs font-black bg-orange-600 text-white shadow-xs transition cursor-pointer"
+          : "shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-orange-200 text-stone-700 hover:bg-orange-50 transition cursor-pointer";
         btn.textContent = chip.label;
         btn.addEventListener("click", () => {
           activeScene = chip.key;
           renderChips();
           renderStoreList();
         });
-        el.appendChild(btn);
+        container.appendChild(btn);
+      });
+    }
+
+    // ガチャの候補ボタンリストを描画（スマホで指で押しやすい大きめタップ仕様）
+    function renderGachaStoreCheckList() {
+      const container = document.getElementById("gachaStoreCheckList");
+      if (!container) return;
+      if (!isGachaIdsInitialized && stores.length > 0) {
+        stores.forEach((s) => customGachaIds.add(String(s.id)));
+        isGachaIdsInitialized = true;
+      }
+      container.innerHTML = "";
+      stores.forEach((s) => {
+        const sid = String(s.id);
+        const checked = customGachaIds.has(sid);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = checked
+          ? "w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl bg-orange-500 text-white border-2 border-orange-500 text-xs font-black shadow-sm active:scale-[0.98] transition cursor-pointer text-left"
+          : "w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl bg-white text-stone-600 border-2 border-orange-100 text-xs font-bold hover:bg-orange-50 active:scale-[0.98] transition cursor-pointer text-left";
+        btn.innerHTML = `
+          <span class="truncate">${escapeHtml(s.name)}</span>
+          <span class="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black ${checked ? "bg-white text-orange-600" : "bg-stone-100 text-transparent"}">✓</span>
+        `;
+        btn.addEventListener("click", () => {
+          if (customGachaIds.has(sid)) customGachaIds.delete(sid);
+          else customGachaIds.add(sid);
+          renderGachaStoreCheckList();
+        });
+        container.appendChild(btn);
       });
     }
 
     function renderStoreList() {
+      renderGachaStoreCheckList();
       const filtered = getFilteredStores();
       const badge = document.getElementById("storeCountBadge");
       if (badge) badge.textContent = `${filtered.length}件`;
@@ -990,24 +1036,23 @@
           gachaAdInterval = null;
           timerEl.textContent = "視聴完了！";
           closeBtn.disabled = false;
-          closeBtn.className = "w-full py-3 rounded-2xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-black transition cursor-pointer";
-          closeBtn.textContent = "広告を閉じてガチャを回す！";
+          closeBtn.className = "w-full py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xs font-black shadow-md transition cursor-pointer";
+          closeBtn.textContent = "閉じてガチャを回す！";
+          closeBtn.onclick = () => {
+            modal.classList.add("hidden");
+            if (typeof onComplete === "function") onComplete();
+          };
         }
       }, 1000);
-
-      closeBtn.onclick = () => {
-        if (closeBtn.disabled) return;
-        modal.classList.add("hidden");
-        if (typeof onComplete === "function") onComplete();
-      };
     }
 
     // どぱがき仕様のガチャ抽選実行
     function executeGachaSpin() {
       if (isGachaSpinning) return;
       const scene = document.getElementById("gachaSceneSelect")?.value || "ALL";
-      const pool = scene === "ALL" ? stores : stores.filter((s) => (s.scenes || []).includes(scene));
-      const targetPool = pool.length > 0 ? pool : stores;
+      const scenePool = scene === "ALL" ? stores : stores.filter((s) => (s.scenes || []).includes(scene));
+      const customPool = stores.filter((s) => customGachaIds.has(String(s.id)));
+      const targetPool = customPool.length > 0 ? customPool : (scenePool.length > 0 ? scenePool : stores);
       if (targetPool.length === 0) return;
 
       isGachaSpinning = true;
@@ -1072,13 +1117,22 @@
           isGachaSpinning = false;
           if (spinBtn) {
             spinBtn.disabled = false;
-            spinBtn.textContent = "もう1回ガチャを回す！";
+            spinBtn.textContent = "もう一回ガチャを回す！";
           }
         }
       }
-
       tick();
     }
+
+    // ガチャの全選択・全解除ボタン
+    document.getElementById("gachaSelectAllBtn")?.addEventListener("click", () => {
+      stores.forEach((s) => customGachaIds.add(String(s.id)));
+      renderGachaStoreCheckList();
+    });
+    document.getElementById("gachaClearAllBtn")?.addEventListener("click", () => {
+      customGachaIds.clear();
+      renderGachaStoreCheckList();
+    });
 
     // ガチャボタン
     const spinGachaBtn = document.getElementById("spinGachaBtn");
