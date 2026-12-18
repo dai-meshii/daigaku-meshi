@@ -3,25 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>五福 空きコマ・飯マップ | 富山大学 五福キャンパス周辺のランチ・ごはん検索</title>
-  <meta name="description" content="富山大学（富大）五福キャンパス周辺のランチ・ラーメン・定食・カフェを空きコマや昼休みサク飯で探せる学生向け飯マップ。富大生のリアルな口コミ・限定クーポン・今日の飯ガチャ付き。" />
-  <meta name="keywords" content="富山大学,富大,五福,ランチ,飯,ごはん,空きコマ,ラーメン,定食,カフェ,五福キャンパス" />
+  <title>五福 空きコマ・飯マップ | 富山大学 五福キャンパス周辺のランチ・ラーメン検索</title>
+  <meta name="description" content="富山大学五福キャンパス周辺のランチ・ラーメン・定食・カフェを空きコマや昼休みで探せる富大生向けの飯マップ。口コミ、富大生限定クーポン、どぱがき仕様の飯ガチャ機能を搭載。" />
+  <meta name="keywords" content="富山大学,富大,五福,ランチ,ラーメン,定食,カフェ,空きコマ,飯マップ,グルメ" />
   <link rel="canonical" href="https://dai-meshii.github.io/daigaku-meshi/" />
-  <!-- SNS（LINE・X等）でシェアされた時の表示（OGP） -->
+
+  <!-- OGP / SNSシェア用 -->
+  <meta property="og:title" content="五福 空きコマ・飯マップ | 富山大学 五福キャンパス" />
+  <meta property="og:description" content="昼休みや空きコマの飯選びを即解決！口コミ・限定クーポン・どぱがき飯ガチャ付き。" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="五福 空きコマ・飯マップ | 富山大学 五福キャンパス周辺ランチ" />
-  <meta property="og:description" content="富大生にしか書けないリアルなランチ・空きコマ検索ガイド。クーポン＆どぱがき飯ガチャ付き！" />
   <meta property="og:url" content="https://dai-meshii.github.io/daigaku-meshi/" />
-  <meta property="og:site_name" content="五福 空きコマ・飯マップ" />
   <meta name="twitter:card" content="summary" />
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-TW1X1MN5F1"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-TW1X1MN5F1');
-  </script>
+
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,16 +27,19 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     @keyframes popIn {
       0% { transform: scale(0.96); opacity: 0.4; }
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-pop { animation: popIn 0.22s ease-out; }
+
     @keyframes flashRing {
       0% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.5); }
       100% { box-shadow: 0 0 0 12px rgba(234, 88, 12, 0); }
     }
     .sync-flash { animation: flashRing 0.55s ease-out; }
+
     @keyframes rainbowBorder {
       0% { background-position: 0% 50%; }
       50% { background-position: 100% 50%; }
@@ -54,6 +50,7 @@
       background-size: 400% 400%;
       animation: rainbowBorder 1.8s linear infinite;
     }
+
     @keyframes gachaShake {
       0%, 100% { transform: translate(0, 0) rotate(0deg); }
       20% { transform: translate(-4px, 2px) rotate(-1.5deg); }
@@ -62,9 +59,10 @@
       80% { transform: translate(3px, 2px) rotate(1deg); }
     }
     .animate-shake { animation: gachaShake 0.25s infinite; }
+
     @keyframes confettiFall {
       0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
-      100% { transform: translateY(340px) rotate(720deg); opacity: 0; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
     }
     .confetti-piece {
       position: fixed;
@@ -96,8 +94,8 @@
     <!-- トースト通知 -->
     <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[80] hidden bg-stone-900 text-white text-xs font-bold px-4 py-2.5 rounded-2xl shadow-xl border border-stone-700 whitespace-nowrap"></div>
 
-    <!-- メインコンテンツ -->
-    <main class="flex-1 overflow-y-auto px-4 py-4 pb-24 space-y-4">
+    <!-- メインコンテンツ（ここだけがスクロールするため、ヘッダーとフッターは常に固定） -->
+    <main class="flex-1 overflow-y-auto px-4 py-4 pb-6 space-y-4">
 
       <!-- タブ1：探す -->
       <section id="view-list" class="space-y-3.5">
@@ -234,6 +232,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAnalytics, logEvent } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
 
     const appId = "toyama1meshi";
     const firebaseConfig = {
@@ -249,12 +248,19 @@
     let app = null;
     let auth = null;
     let db = null;
+    let analytics = null;
     try {
       app = initializeApp(firebaseConfig);
       auth = getAuth(app);
       db = getFirestore(app);
+      analytics = getAnalytics(app);
     } catch (e) {
       console.warn("Firebase init skipped, falling back to localStorage:", e);
+    }
+
+    function trackEvent(eventName, params = {}) {
+      if (!analytics) return;
+      try { logEvent(analytics, eventName, params); } catch (e) {}
     }
 
     const STORAGE_KEY = "gofuku_meshi_final_stores_v1";
@@ -400,10 +406,35 @@
       { key: "campus", label: "学内・至近" }
     ];
 
+    // A8.net 広告リスト（楽天 + 250x250バナーをローテーション表示）
+    const A8_ADS = [
+      {
+        label: "楽天市場",
+        html: `
+          <a href="https://rpx.a8.net/svt/ejp?a8mat=4BITNG+6V2WTU+2HOM+656YP&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0ea62065.34400275.0ea62066.204f04c0%2Fa26121802740_4BITNG_6V2WTU_2HOM_656YP%3Fpc%3Dhttp%253A%252F%252Fwww.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252F" rel="nofollow" target="_blank" class="block">
+            <img src="https://hbb.afl.rakuten.co.jp/hsb/0ec09ba3.bc2429d5.0eb4bbaa.95151395/" border="0" alt="楽天市場" class="max-w-full h-auto rounded-xl mx-auto">
+          </a>
+          <img border="0" width="1" height="1" src="https://www14.a8.net/0.gif?a8mat=4BITNG+6V2WTU+2HOM+656YP" alt="">
+        `
+      },
+      {
+        label: "おすすめPR",
+        html: `
+          <a href="https://px.a8.net/svt/ejp?a8mat=4BITNG+6W9S1E+1WP2+6G4HD" rel="nofollow" target="_blank" class="block">
+            <img border="0" width="250" height="250" alt="スポンサー広告" src="https://www27.a8.net/svt/bgt?aid=261218716417&wid=001&eno=01&mid=s00000008903001083000&mc=1" class="max-w-full h-auto rounded-xl mx-auto">
+          </a>
+          <img border="0" width="1" height="1" src="https://www13.a8.net/0.gif?a8mat=4BITNG+6W9S1E+1WP2+6G4HD" alt="">
+        `
+      }
+    ];
+
     let stores = [];
     let activeScene = "ALL";
     let searchQuery = "";
     let toastTimer = null;
+    let gachaSpinCount = 0;
+    let gachaAdInterval = null;
+    let isGachaSpinning = false;
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -416,6 +447,7 @@
 
     function showToast(msg) {
       const toast = document.getElementById("toast");
+      if (!toast) return;
       toast.textContent = msg;
       toast.classList.remove("hidden");
       if (toastTimer) clearTimeout(toastTimer);
@@ -424,18 +456,10 @@
 
     function flashShell() {
       const shell = document.getElementById("appShell");
+      if (!shell) return;
       shell.classList.remove("sync-flash");
       void shell.offsetWidth;
       shell.classList.add("sync-flash");
-    }
-
-    function setSyncBadge(text, isCloud) {
-      const badge = document.getElementById("syncStatusBadge");
-      if (!badge) return;
-      badge.textContent = text;
-      badge.className = isCloud
-        ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white"
-        : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-stone-900/25 text-white";
     }
 
     function loadStoresLocal() {
@@ -505,7 +529,6 @@
     async function initCloudSync() {
       if (!auth || !db) {
         stores = loadStoresLocal();
-        setSyncBadge("ローカル動作", false);
         renderChips();
         renderStoreList();
         return;
@@ -515,7 +538,6 @@
         currentUser = cred.user;
         if (!currentUser) return;
 
-        setSyncBadge("Firebase同期中", true);
         onSnapshot(
           collection(db, 'artifacts', appId, 'public', 'data', 'stores'),
           async (snapshot) => {
@@ -542,7 +564,6 @@
           },
           (error) => {
             console.error("Stores snapshot error:", error);
-            setSyncBadge("ローカル動作", false);
             stores = loadStoresLocal();
             renderChips();
             renderStoreList();
@@ -550,7 +571,6 @@
         );
       } catch (err) {
         console.error("User cloud init failed:", err);
-        setSyncBadge("ローカル動作", false);
         stores = loadStoresLocal();
         renderChips();
         renderStoreList();
@@ -587,6 +607,7 @@
 
     function renderChips() {
       const el = document.getElementById("sceneChips");
+      if (!el) return;
       el.innerHTML = "";
       SCENE_CHIPS.forEach((chip) => {
         const active = activeScene === chip.key;
@@ -607,8 +628,10 @@
 
     function renderStoreList() {
       const filtered = getFilteredStores();
-      document.getElementById("storeCountBadge").textContent = `${filtered.length}件`;
+      const badge = document.getElementById("storeCountBadge");
+      if (badge) badge.textContent = `${filtered.length}件`;
       const container = document.getElementById("storeList");
+      if (!container) return;
       container.innerHTML = "";
 
       if (filtered.length === 0) {
@@ -642,7 +665,7 @@
             ${store.coupon ? `<div class="rounded-xl bg-amber-50 border border-amber-300 px-2.5 py-1.5 text-[11px] font-black text-amber-900">🎁 ${escapeHtml(store.coupon)}</div>` : ""}
             <p class="text-[11px] text-stone-700 bg-orange-50/70 rounded-xl p-2.5 leading-relaxed line-clamp-3">${escapeHtml(store.realVoice)}</p>
             <div class="pt-1 flex items-center justify-between gap-2">
-              <a href="${getGoogleMapsUrl(store)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-orange-700 underline underline-offset-2">
+              <a href="${getGoogleMapsUrl(store)}" target="_blank" rel="noopener noreferrer" data-map-link class="text-[11px] font-bold text-orange-700 underline underline-offset-2">
                 Googleマップ ↗
               </a>
               <button type="button" data-open-detail="${store.id}" class="px-3.5 py-1.5 rounded-xl bg-stone-900 hover:bg-orange-600 text-white text-[11px] font-black transition cursor-pointer">
@@ -652,9 +675,10 @@
           </div>
         `;
         card.querySelector(`[data-open-detail="${store.id}"]`)?.addEventListener("click", () => openStoreModal(store.id));
+        card.querySelector("[data-map-link]")?.addEventListener("click", () => trackEvent("click_map", { store_name: store.name }));
         container.appendChild(card);
 
-        // 3件ごとに広告・PRバナー枠（インフィード広告）を交互に挿入
+        // 3件ごとにA8.net広告（楽天＋250x250バナー）を交互に挿入
         if ((index + 1) % 3 === 0) {
           const adSlotIndex = Math.floor((index + 1) / 3) - 1;
           const ad = A8_ADS[adSlotIndex % A8_ADS.length];
@@ -674,32 +698,133 @@
       });
     }
 
-    // A8.net 広告リスト（楽天 + 追加バナーをローテーション表示）
-    const A8_ADS = [
-      {
-        label: "楽天市場",
-        html: `
-          <a href="https://rpx.a8.net/svt/ejp?a8mat=4BITNG+6V2WTU+2HOM+656YP&rakuten=y&a8ejpredirect=http%3A%2F%2Fhb.afl.rakuten.co.jp%2Fhgc%2F0ea62065.34400275.0ea62066.204f04c0%2Fa26121802740_4BITNG_6V2WTU_2HOM_656YP%3Fpc%3Dhttp%253A%252F%252Fwww.rakuten.co.jp%252F%26m%3Dhttp%253A%252F%252Fm.rakuten.co.jp%252F" rel="nofollow" target="_blank" class="block">
-            <img src="https://hbb.afl.rakuten.co.jp/hsb/0ec09ba3.bc2429d5.0eb4bbaa.95151395/" border="0" alt="楽天市場" class="max-w-full h-auto rounded-xl mx-auto">
-          </a>
-          <img border="0" width="1" height="1" src="https://www14.a8.net/0.gif?a8mat=4BITNG+6V2WTU+2HOM+656YP" alt="">
-        `
-      },
-      {
-        label: "おすすめPR",
-        html: `
-          <a href="https://px.a8.net/svt/ejp?a8mat=4BITNG+6W9S1E+1WP2+6G4HD" rel="nofollow" target="_blank" class="block">
-            <img border="0" width="250" height="250" alt="スポンサー広告" src="https://www27.a8.net/svt/bgt?aid=261218716417&wid=001&eno=01&mid=s00000008903001083000&mc=1" class="max-w-full h-auto rounded-xl mx-auto">
-          </a>
-          <img border="0" width="1" height="1" src="https://www13.a8.net/0.gif?a8mat=4BITNG+6W9S1E+1WP2+6G4HD" alt="">
-        `
+    function openStoreModal(storeId) {
+      const store = stores.find((s) => String(s.id) === String(storeId));
+      if (!store) return;
+      trackEvent("view_store", { store_name: store.name });
+
+      document.getElementById("modalGenre").textContent = `${store.genre} ｜ ${store.price}`;
+      document.getElementById("modalTitle").textContent = store.name;
+      document.getElementById("modalAccess").textContent = store.access;
+
+      const photos = Array.isArray(store.photos) ? store.photos : [];
+      const reviews = Array.isArray(store.reviews) ? store.reviews : [];
+      const stats = getReviewStats(store);
+
+      const photosHtml = photos.length
+        ? `<div class="grid grid-cols-3 gap-2">
+            ${photos
+              .map(
+                (p) => `<img src="${escapeHtml(p.src)}" alt="${escapeHtml(store.name)}" class="w-full h-20 object-cover rounded-xl border border-orange-200 cursor-pointer" data-zoom-src="${escapeHtml(p.src)}" />`
+              )
+              .join("")}
+          </div>`
+        : `<p class="text-[11px] text-stone-400">まだ写真はありません</p>`;
+
+      const reviewsHtml = reviews.length
+        ? reviews
+            .map(
+              (r) => `
+            <div class="rounded-xl bg-white border border-orange-100 p-2.5 space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-black text-stone-800">${escapeHtml(r.author || "匿名富大生")}</span>
+                <span class="font-bold text-amber-500">${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</span>
+              </div>
+              <p class="text-[11px] text-stone-700 leading-relaxed">${escapeHtml(r.comment)}</p>
+            </div>`
+            )
+            .join("")
+        : `<p class="text-[11px] text-stone-400">まだ口コミはありません。最初の感想をどうぞ！</p>`;
+
+      const body = document.getElementById("modalBody");
+      body.innerHTML = `
+        ${store.coupon ? `<div class="rounded-2xl bg-amber-50 border-2 border-amber-300 p-3 text-xs font-black text-amber-900">🎁 富大生限定クーポン：${escapeHtml(store.coupon)}</div>` : ""}
+        <div class="rounded-2xl bg-orange-50 border border-orange-200 p-3">
+          <div class="font-black text-orange-800 mb-1">富大生のリアルな一言</div>
+          <p class="text-stone-800 leading-relaxed">${escapeHtml(store.realVoice)}</p>
+        </div>
+        <div class="rounded-2xl bg-stone-50 border border-stone-200 p-3 space-y-1">
+          <p><span class="font-bold">おすすめ：</span>${escapeHtml(store.menu)}</p>
+          <p><span class="font-bold">適性：</span>${escapeHtml(store.sceneLabel)}</p>
+          <p><span class="font-bold">備考：</span>${escapeHtml(store.note || "なし")}</p>
+        </div>
+        <div class="space-y-2">
+          <div class="font-black text-stone-800">写真（${photos.length}枚）</div>
+          ${photosHtml}
+        </div>
+        <div class="rounded-2xl bg-orange-50/60 border border-orange-200 p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-orange-900">口コミ（${stats.count}件）</span>
+            ${stats.count > 0 ? `<span class="font-bold text-amber-700">平均 ★ ${stats.avg}</span>` : ""}
+          </div>
+          <form id="modalReviewForm" class="space-y-1.5 bg-white p-2.5 rounded-xl border border-orange-100">
+            <div class="grid grid-cols-2 gap-1.5">
+              <input id="mRevAuthor" type="text" placeholder="ニックネーム" class="px-2.5 py-1.5 rounded-lg border border-stone-200 text-[11px]" />
+              <select id="mRevRating" class="px-2 py-1.5 rounded-lg border border-stone-200 text-[11px] font-bold">
+                <option value="5">★★★★★（5）</option>
+                <option value="4" selected>★★★★☆（4）</option>
+                <option value="3">★★★☆☆（3）</option>
+                <option value="2">★★☆☆☆（2）</option>
+                <option value="1">★☆☆☆☆（1）</option>
+              </select>
+            </div>
+            <textarea id="mRevComment" rows="2" required placeholder="混み具合やおすすめの食べ方" class="w-full px-2.5 py-1.5 rounded-lg border border-stone-200 text-[11px]"></textarea>
+            <button type="submit" class="w-full py-1.5 rounded-lg bg-orange-600 text-white text-[11px] font-black cursor-pointer">口コミを投稿</button>
+          </form>
+          <div class="space-y-1.5">${reviewsHtml}</div>
+        </div>
+        <a href="${getGoogleMapsUrl(store)}" target="_blank" rel="noopener noreferrer" class="block w-full py-2.5 text-center rounded-xl bg-stone-900 hover:bg-orange-600 text-white font-black transition">
+          Googleマップで開く ↗
+        </a>
+      `;
+
+      body.querySelectorAll("[data-zoom-src]").forEach((img) => {
+        img.addEventListener("click", () => {
+          document.getElementById("lightboxImg").src = img.getAttribute("data-zoom-src");
+          document.getElementById("lightboxCaption").textContent = store.name;
+          document.getElementById("lightboxModal").classList.remove("hidden");
+        });
+      });
+
+      body.querySelector("#modalReviewForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const comment = body.querySelector("#mRevComment").value.trim();
+        if (!comment) return;
+        const review = {
+          id: `r_${Date.now()}`,
+          author: body.querySelector("#mRevAuthor").value.trim() || "匿名富大生",
+          rating: Number(body.querySelector("#mRevRating").value) || 4,
+          comment,
+          date: new Date().toLocaleDateString("ja-JP")
+        };
+        store.reviews = [review, ...(store.reviews || [])];
+        await saveStoreCloud(store);
+        renderStoreList();
+        openStoreModal(store.id);
+        showToast("口コミを投稿しました！");
+      });
+
+      document.getElementById("detailModal").classList.remove("hidden");
+    }
+
+    // 紙吹雪（コンフェッティ）炸裂
+    function launchConfetti() {
+      const colors = ["#ff0080", "#ff8c00", "#ffd700", "#00e676", "#00b0ff", "#d500f9"];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.borderRadius = Math.random() > 0.5 ? "9999px" : "2px";
+        piece.style.transform = `rotate(${Math.random() * 360}deg)`;
+        piece.style.animationDuration = `${1.1 + Math.random() * 0.8}s`;
+        piece.style.animationDelay = `${Math.random() * 0.18}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 2200);
       }
-    ];
+    }
 
-    // ガチャ回数管理（2回目以降は広告モーダルを表示）
-    let gachaSpinCount = 0;
-    let gachaAdInterval = null;
-
+    // ガチャ2回目以降の広告モーダル
     function openGachaAdModal(onComplete) {
       const modal = document.getElementById("gachaAdModal");
       const contentEl = document.getElementById("gachaAdContent");
@@ -707,7 +832,6 @@
       const closeBtn = document.getElementById("gachaAdCloseBtn");
       let remaining = 5;
 
-      // 開くたびに広告をランダム表示
       if (contentEl && A8_ADS.length > 0) {
         const pickedAd = A8_ADS[Math.floor(Math.random() * A8_ADS.length)];
         contentEl.innerHTML = pickedAd.html;
@@ -742,33 +866,84 @@
       };
     }
 
+    // どぱがき仕様のガチャ抽選実行
     function executeGachaSpin() {
+      if (isGachaSpinning) return;
       const scene = document.getElementById("gachaSceneSelect")?.value || "ALL";
       const pool = scene === "ALL" ? stores : stores.filter((s) => (s.scenes || []).includes(scene));
       const targetPool = pool.length > 0 ? pool : stores;
       if (targetPool.length === 0) return;
 
+      isGachaSpinning = true;
       const resultEl = document.getElementById("gachaResult");
-      const picked = targetPool[Math.floor(Math.random() * targetPool.length)];
-      gachaSpinCount += 1;
+      const spinBtn = document.getElementById("spinGachaBtn");
+      if (spinBtn) {
+        spinBtn.disabled = true;
+        spinBtn.textContent = "抽選中...!!!";
+      }
 
-      resultEl.innerHTML = `
-        <div class="gacha-rainbow p-1 rounded-3xl shadow-lg animate-pop">
-          <div class="bg-white rounded-[1.35rem] p-5 text-center space-y-2.5">
-            <div class="inline-block text-[10px] font-black px-2.5 py-0.5 rounded-full ${picked.isPr ? "bg-amber-400 text-stone-900" : "bg-orange-100 text-orange-800"}">
-              ${picked.isPr ? "★ UR 確定（PR）★" : `ガチャ結果 #${gachaSpinCount}`}
+      const finalPicked = targetPool[Math.floor(Math.random() * targetPool.length)];
+      const isUr = Boolean(finalPicked.isPr) || Math.random() < 0.28;
+      gachaSpinCount += 1;
+      trackEvent("spin_gacha", { store_name: finalPicked.name, is_ur: isUr });
+
+      let step = 0;
+      const totalSteps = 18;
+      let delay = 55;
+
+      function tick() {
+        const current = step < totalSteps - 1
+          ? targetPool[Math.floor(Math.random() * targetPool.length)]
+          : finalPicked;
+
+        if (step < totalSteps - 1) {
+          resultEl.innerHTML = `
+            <div class="gacha-rainbow p-1.5 rounded-3xl shadow-xl animate-shake">
+              <div class="bg-stone-900 text-white rounded-[1.2rem] p-6 text-center space-y-2">
+                <div class="inline-block text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-stone-900 tracking-wider">
+                  🎰 抽選中...
+                </div>
+                <div class="text-xl font-black tracking-tight truncate">${escapeHtml(current.name)}</div>
+                <div class="text-[11px] text-amber-200 font-bold">${escapeHtml(current.genre)}</div>
+              </div>
             </div>
-            <h3 class="text-lg font-black text-stone-900">${escapeHtml(picked.name)}</h3>
-            <p class="text-xs text-stone-500">${escapeHtml(picked.genre)} ｜ ${escapeHtml(picked.price)}</p>
-            ${picked.coupon ? `<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-1.5 text-[11px] font-black text-amber-900">🎁 ${escapeHtml(picked.coupon)}</div>` : ""}
-            <a href="${getGoogleMapsUrl(picked)}" target="_blank" rel="noopener noreferrer" class="block w-full py-2.5 rounded-xl bg-stone-900 hover:bg-orange-600 text-white text-xs font-black transition">
-              Googleマップで行く ↗
-            </a>
-          </div>
-        </div>
-      `;
+          `;
+          step += 1;
+          if (step > 10) delay += 35;
+          setTimeout(tick, delay);
+        } else {
+          if (navigator.vibrate) {
+            try { navigator.vibrate([80, 40, 140]); } catch (e) {}
+          }
+          launchConfetti();
+
+          resultEl.innerHTML = `
+            <div class="${isUr ? "gacha-rainbow p-1.5" : "bg-gradient-to-r from-orange-500 to-amber-400 p-1"} rounded-3xl shadow-2xl animate-pop">
+              <div class="bg-white rounded-[1.2rem] p-5 text-center space-y-2.5">
+                <div class="inline-block text-[11px] font-black px-3 py-0.5 rounded-full ${isUr ? "bg-stone-900 text-amber-300" : "bg-orange-100 text-orange-800"}">
+                  ${isUr ? "★ UR 超激アツ確定 ★" : `🎉 確定!! #${gachaSpinCount}`}
+                </div>
+                <h3 class="text-xl font-black text-stone-900 leading-snug">${escapeHtml(finalPicked.name)}</h3>
+                <p class="text-xs text-stone-500 font-bold">${escapeHtml(finalPicked.genre)} ｜ ${escapeHtml(finalPicked.price)}</p>
+                ${finalPicked.coupon ? `<div class="rounded-xl bg-amber-50 border border-amber-300 px-3 py-1.5 text-[11px] font-black text-amber-900">🎁 ${escapeHtml(finalPicked.coupon)}</div>` : ""}
+                <a href="${getGoogleMapsUrl(finalPicked)}" target="_blank" rel="noopener noreferrer" class="block w-full py-2.5 rounded-xl bg-stone-900 hover:bg-orange-600 text-white text-xs font-black transition">
+                  Googleマップで行く ↗
+                </a>
+              </div>
+            </div>
+          `;
+          isGachaSpinning = false;
+          if (spinBtn) {
+            spinBtn.disabled = false;
+            spinBtn.textContent = "もう1回ガチャを回す！";
+          }
+        }
+      }
+
+      tick();
     }
 
+    // ガチャボタン
     const spinGachaBtn = document.getElementById("spinGachaBtn");
     if (spinGachaBtn) {
       spinGachaBtn.addEventListener("click", () => {
@@ -777,6 +952,93 @@
         } else {
           executeGachaSpin();
         }
+      });
+    }
+
+    // ボトムナビゲーションのタブ切替（探す / ガチャ / お店を申請）
+    function switchTab(tab) {
+      ["list", "gacha", "request"].forEach((v) => {
+        const view = document.getElementById(`view-${v}`);
+        if (view) view.classList.toggle("hidden", v !== tab);
+      });
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        const active = btn.getAttribute("data-tab") === tab;
+        btn.className = active
+          ? "nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-orange-600 bg-orange-50 font-black text-[11px] cursor-pointer"
+          : "nav-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-stone-500 hover:bg-orange-50/60 font-bold text-[11px] cursor-pointer";
+      });
+    }
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.getAttribute("data-tab");
+        if (tab) switchTab(tab);
+      });
+    });
+
+    // 検索バー・クリアボタン
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    if (searchInput) {
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        if (clearSearchBtn) clearSearchBtn.classList.toggle("hidden", searchQuery.length === 0);
+        renderStoreList();
+      });
+    }
+    if (clearSearchBtn && searchInput) {
+      clearSearchBtn.addEventListener("click", () => {
+        searchQuery = "";
+        searchInput.value = "";
+        clearSearchBtn.classList.add("hidden");
+        renderStoreList();
+      });
+    }
+
+    // お店を申請フォーム
+    const requestForm = document.getElementById("requestForm");
+    if (requestForm) {
+      requestForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("reqName").value.trim();
+        const realVoice = document.getElementById("reqVoice").value.trim();
+        if (!name || !realVoice) return;
+
+        const pendingItem = {
+          id: `pend_${Date.now()}`,
+          name,
+          genre: document.getElementById("reqGenre").value.trim() || "その他",
+          price: document.getElementById("reqPrice").value.trim() || "要確認",
+          access: document.getElementById("reqAccess").value.trim() || "五福キャンパス周辺",
+          menu: document.getElementById("reqMenu").value.trim() || "要確認",
+          sceneLabel: "空きコマ・昼休み◎",
+          scenes: ["lunch", "free"],
+          realVoice,
+          note: "利用者リクエスト"
+        };
+        await addPendingCloud(pendingItem);
+        requestForm.reset();
+        const successBox = document.getElementById("requestSuccessBox");
+        if (successBox) successBox.classList.remove("hidden");
+        showToast("リクエストを送信しました！");
+      });
+    }
+
+    // 詳細モーダル・ライトボックスの閉じるボタン
+    const detailModal = document.getElementById("detailModal");
+    const closeDetailBtn = document.getElementById("closeDetailBtn");
+    if (closeDetailBtn && detailModal) {
+      closeDetailBtn.addEventListener("click", () => detailModal.classList.add("hidden"));
+      detailModal.addEventListener("click", (e) => {
+        if (e.target === detailModal) detailModal.classList.add("hidden");
+      });
+    }
+    const lightboxModal = document.getElementById("lightboxModal");
+    const closeLightboxBtn = document.getElementById("closeLightboxBtn");
+    if (closeLightboxBtn && lightboxModal) {
+      closeLightboxBtn.addEventListener("click", () => lightboxModal.classList.add("hidden"));
+      lightboxModal.addEventListener("click", (e) => {
+        if (e.target === lightboxModal) lightboxModal.classList.add("hidden");
       });
     }
 
