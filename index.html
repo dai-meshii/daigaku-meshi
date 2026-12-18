@@ -1134,6 +1134,21 @@
       renderGachaStoreCheckList();
     });
 
+    // シーン選択（「昼休みサク飯」など）と候補のお店ボタンを自動連動
+    document.getElementById("gachaSceneSelect")?.addEventListener("change", (e) => {
+      const scene = e.target.value;
+      customGachaIds.clear();
+      if (scene === "ALL") {
+        stores.forEach((s) => customGachaIds.add(String(s.id)));
+      } else {
+        stores
+          .filter((s) => (s.scenes || []).includes(scene))
+          .forEach((s) => customGachaIds.add(String(s.id)));
+      }
+      isGachaIdsInitialized = true;
+      renderGachaStoreCheckList();
+    });
+
     // ガチャボタン
     const spinGachaBtn = document.getElementById("spinGachaBtn");
     if (spinGachaBtn) {
