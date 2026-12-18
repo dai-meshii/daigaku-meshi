@@ -463,6 +463,15 @@
           </a>
           <img border="0" width="1" height="1" src="https://www18.a8.net/0.gif?a8mat=4BITNK+7JHOMQ+4H2M+6BEQ9" alt="">
         `
+      },
+      {
+        label: "おすすめPR",
+        html: `
+          <a href="https://px.a8.net/svt/ejp?a8mat=4BITNO+F75DPU+2G98+67Z9T" rel="nofollow" target="_blank" class="block">
+            <img border="0" width="350" height="240" alt="スポンサー広告" src="https://www27.a8.net/svt/bgt?aid=261218724919&wid=001&eno=01&mid=s00000011438001045000&mc=1" class="max-w-full h-auto rounded-xl mx-auto">
+          </a>
+          <img border="0" width="1" height="1" src="https://www10.a8.net/0.gif?a8mat=4BITNO+F75DPU+2G98+67Z9T" alt="">
+        `
       }
     ];
 
@@ -810,9 +819,9 @@
         container.appendChild(card);
 
         // 3件ごとにA8.net広告（楽天＋250x250バナー）を交互に挿入
+        // 3件ごとにA8.net広告（楽天＋バナー群）をランダムで挿入
         if ((index + 1) % 3 === 0) {
-          const adSlotIndex = Math.floor((index + 1) / 3) - 1;
-          const ad = A8_ADS[adSlotIndex % A8_ADS.length];
+          const ad = A8_ADS[Math.floor(Math.random() * A8_ADS.length)];
           const adCard = document.createElement("aside");
           adCard.className = "rounded-3xl border border-orange-200 bg-white p-3.5 space-y-2 shadow-xs";
           adCard.innerHTML = `
